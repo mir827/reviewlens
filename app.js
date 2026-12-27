@@ -164,6 +164,16 @@ document.getElementById('btn-analyze-reviews').addEventListener('click', async (
           <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">긍정 ${data.sentiment.positiveRate}%</span>
         </div>
       </div>
+      <div>
+        <div class="flex justify-between text-xs text-slate-600 mb-1">
+          <span>긍정 ${data.sentiment.positiveRate}%</span>
+          <span>부정 ${data.sentiment.negativeRate}%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden flex">
+          <div class="bg-emerald-500 h-full" style="width: ${data.sentiment.positiveRate}%"></div>
+          <div class="bg-rose-500 h-full" style="width: ${data.sentiment.negativeRate}%"></div>
+        </div>
+      </div>
       <div class="grid grid-cols-2 gap-3 text-sm">
         <div class="p-3 bg-emerald-50 rounded-lg">
           <div class="font-medium text-emerald-800 mb-1">긍정 키워드</div>
@@ -212,11 +222,32 @@ document.getElementById('btn-analyze-sourcing').addEventListener('click', async 
     return;
   }
 
+  const sale = Number(payload.salePrice);
+  const costPct = Math.max(0, Math.round((Number(payload.costPrice) / sale) * 100));
+  const feePct = Math.max(0, Math.round(Number(payload.feeRate)));
+  const adPct = Math.max(0, Math.round(((Number(payload.adCostPerOrder) + Number(payload.shippingCost)) / sale) * 100));
+  const profitPct = Math.max(0, 100 - costPct - feePct - adPct);
+
   container.innerHTML = `
     <div class="space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-semibold text-base">소싱 수익성 리포트</h3>
         <span class="text-xs px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">${data.grade}</span>
+      </div>
+      <div>
+        <div class="text-xs text-slate-500 mb-1">판매가 대비 비용·수익 구조</div>
+        <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden flex">
+          <div class="bg-slate-500 h-full" title="원가" style="width: ${costPct}%"></div>
+          <div class="bg-amber-400 h-full" title="수수료" style="width: ${feePct}%"></div>
+          <div class="bg-rose-400 h-full" title="배송·광고" style="width: ${adPct}%"></div>
+          <div class="bg-emerald-500 h-full" title="순수익" style="width: ${profitPct}%"></div>
+        </div>
+        <div class="flex flex-wrap gap-3 text-[11px] text-slate-600 mt-1.5">
+          <span>■ 원가 ${costPct}%</span>
+          <span class="text-amber-600">■ 수수료 ${feePct}%</span>
+          <span class="text-rose-600">■ 배송·광고 ${adPct}%</span>
+          <span class="text-emerald-600 font-medium">■ 순수익 ${profitPct}%</span>
+        </div>
       </div>
       <div class="grid grid-cols-3 gap-3 text-center">
         <div class="p-3 bg-slate-50 rounded-lg">
@@ -240,26 +271,41 @@ document.getElementById('btn-analyze-sourcing').addEventListener('click', async 
   `;
 });
 
+// 소싱 입력 시 실시간 자동 계산
+['src-sale', 'src-cost', 'src-ship', 'src-fee', 'src-ad', 'src-qty'].forEach((id) => {
+  document.getElementById(id).addEventListener('input', () => {
+    document.getElementById('btn-analyze-sourcing').click();
+  });
+});
+
+// 경쟁사 동적 추가
+document.getElementById('btn-add-competitor').addEventListener('click', () => {
+  const list = document.getElementById('competitor-list');
+  const row = document.createElement('div');
+  row.className = 'comp-row grid grid-cols-3 gap-2';
+  row.innerHTML = `
+    <input type="text" placeholder="경쟁사명" class="comp-name border border-slate-300 rounded px-2 py-1.5 text-sm" />
+    <input type="number" placeholder="가격" class="comp-price border border-slate-300 rounded px-2 py-1.5 text-sm" />
+    <input type="number" placeholder="리뷰 수" class="comp-reviews border border-slate-300 rounded px-2 py-1.5 text-sm" />
+  `;
+  list.appendChild(row);
+});
+
 // 3. 경쟁사 비교
 document.getElementById('btn-analyze-competitor').addEventListener('click', async () => {
+  const competitors = Array.from(document.querySelectorAll('#competitor-list .comp-row')).map((row) => ({
+    name: row.querySelector('.comp-name').value,
+    price: row.querySelector('.comp-price').value,
+    reviews: row.querySelector('.comp-reviews').value,
+  }));
+
   const payload = {
     myProduct: {
       name: document.getElementById('my-name').value,
       price: document.getElementById('my-price').value,
       reviews: document.getElementById('my-reviews').value,
     },
-    competitors: [
-      {
-        name: document.getElementById('c1-name').value,
-        price: document.getElementById('c1-price').value,
-        reviews: document.getElementById('c1-reviews').value,
-      },
-      {
-        name: document.getElementById('c2-name').value,
-        price: document.getElementById('c2-price').value,
-        reviews: document.getElementById('c2-reviews').value,
-      },
-    ],
+    competitors,
   };
   const data = await postJson('/api/competitor/analyze', payload);
   const container = document.getElementById('comp-result');
@@ -268,6 +314,20 @@ document.getElementById('btn-analyze-competitor').addEventListener('click', asyn
     container.innerHTML = `<p class="text-red-600 text-sm">${data.error}</p>`;
     return;
   }
+
+  const rowsHtml = [
+    { ...payload.myProduct, isMine: true },
+    ...competitors.filter((c) => c.name && Number(c.price) > 0),
+  ]
+    .map(
+      (item) => `
+      <tr class="${item.isMine ? 'bg-indigo-50 font-semibold' : 'border-t border-slate-100'}">
+        <td class="py-2 px-2">${item.name} ${item.isMine ? '(내 상품)' : ''}</td>
+        <td class="py-2 px-2 text-right">${Number(item.price).toLocaleString()}원</td>
+        <td class="py-2 px-2 text-right">${Number(item.reviews || 0).toLocaleString()}개</td>
+      </tr>`
+    )
+    .join('');
 
   container.innerHTML = `
     <div class="space-y-4">
@@ -286,6 +346,16 @@ document.getElementById('btn-analyze-competitor').addEventListener('click', asyn
           <div class="text-base font-bold">${data.marketSummary.avgCompReviews}개</div>
         </div>
       </div>
+      <table class="w-full text-xs border border-slate-200 rounded-lg overflow-hidden">
+        <thead class="bg-slate-100 text-slate-600">
+          <tr>
+            <th class="py-2 px-2 text-left">상품명</th>
+            <th class="py-2 px-2 text-right">판매가</th>
+            <th class="py-2 px-2 text-right">리뷰 수</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
       <div>
         <div class="text-sm font-medium mb-2">추천 전략</div>
         <ul class="list-disc pl-5 text-xs text-slate-700 space-y-1.5">

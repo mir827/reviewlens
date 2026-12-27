@@ -109,16 +109,21 @@
           </div>
         </div>
         <div class="space-y-2">
-          <div class="text-xs font-semibold text-slate-600">경쟁사 목록</div>
-          <div class="grid grid-cols-3 gap-2">
-            <input id="c1-name" type="text" value="경쟁사 A" class="border border-slate-300 rounded px-2 py-1.5 text-sm" />
-            <input id="c1-price" type="number" value="32900" class="border border-slate-300 rounded px-2 py-1.5 text-sm" />
-            <input id="c1-reviews" type="number" value="520" class="border border-slate-300 rounded px-2 py-1.5 text-sm" />
+          <div class="flex items-center justify-between">
+            <div class="text-xs font-semibold text-slate-600">경쟁사 목록</div>
+            <button id="btn-add-competitor" type="button" class="text-xs text-indigo-600 hover:text-indigo-700 font-medium">+ 경쟁사 추가</button>
           </div>
-          <div class="grid grid-cols-3 gap-2">
-            <input id="c2-name" type="text" value="경쟁사 B" class="border border-slate-300 rounded px-2 py-1.5 text-sm" />
-            <input id="c2-price" type="number" value="27500" class="border border-slate-300 rounded px-2 py-1.5 text-sm" />
-            <input id="c2-reviews" type="number" value="310" class="border border-slate-300 rounded px-2 py-1.5 text-sm" />
+          <div id="competitor-list" class="space-y-2">
+            <div class="comp-row grid grid-cols-3 gap-2">
+              <input type="text" value="경쟁사 A" placeholder="상품명" class="comp-name border border-slate-300 rounded px-2 py-1.5 text-sm" />
+              <input type="number" value="32900" placeholder="가격" class="comp-price border border-slate-300 rounded px-2 py-1.5 text-sm" />
+              <input type="number" value="520" placeholder="리뷰 수" class="comp-reviews border border-slate-300 rounded px-2 py-1.5 text-sm" />
+            </div>
+            <div class="comp-row grid grid-cols-3 gap-2">
+              <input type="text" value="경쟁사 B" placeholder="상품명" class="comp-name border border-slate-300 rounded px-2 py-1.5 text-sm" />
+              <input type="number" value="27500" placeholder="가격" class="comp-price border border-slate-300 rounded px-2 py-1.5 text-sm" />
+              <input type="number" value="310" placeholder="리뷰 수" class="comp-reviews border border-slate-300 rounded px-2 py-1.5 text-sm" />
+            </div>
           </div>
         </div>
         <button id="btn-analyze-competitor" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg text-sm">경쟁사 포지셔닝 분석</button>
