@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReviewLens - 이커머스 셀러 올인원 분석 SaaS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="bg-indigo-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm">RL</span>
+        <h1 class="text-xl font-bold tracking-tight">ReviewLens</h1>
+        <span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium">Beta</span>
+      </div>
+      <div class="flex gap-2" id="tabs">
+        <button data-tab="reviews" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white">리뷰 요약 & 카피</button>
+        <button data-tab="sourcing" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">소싱 마진 계산</button>
+        <button data-tab="competitor" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">경쟁사 비교</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <!-- 1. 리뷰 요약 & 카피 -->
+    <section id="panel-reviews" class="tab-panel grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <h2 class="text-lg font-semibold">리뷰 데이터 입력</h2>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">상품명</label>
+          <input id="rev-product" type="text" value="무선 미니 청소기" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">URL에서 텍스트 불러오기 (선택)</label>
+          <div class="flex gap-2">
+            <input id="rev-url" type="url" placeholder="https://example.com/product" class="flex-1 border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+            <button id="btn-fetch-url" type="button" class="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-medium">불러오기</button>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-sm font-medium text-slate-700">리뷰 텍스트 (한 줄에 하나씩)</label>
+            <label class="text-xs text-indigo-600 hover:text-indigo-700 font-medium cursor-pointer">
+              CSV/TXT 업로드
+              <input id="rev-csv" type="file" accept=".csv,.txt" class="hidden" />
+            </label>
+          </div>
+          <textarea id="rev-text" rows="7" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" placeholder="리뷰를 붙여넣거나 CSV/TXT 파일을 업로드하세요...">흡입력도 좋고 가성비 최고예요!
+배송이 생각보다 빠르고 깔끔해서 만족합니다.
+소리가 조금 큰 편이라 아쉽네요.
+차량용으로 쓰기 편해요. 재구매 의사 있습니다.
+마감이 살짝 불량인 부분이 있어서 실망했어요.</textarea>
+        </div>
+        <button id="btn-analyze-reviews" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg text-sm">리뷰 분석 & 카피 생성</button>
+      </div>
+      <div id="rev-result" class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <p class="text-slate-400 text-sm">왼쪽에서 리뷰를 입력하고 분석 버튼을 눌러주세요.</p>
+      </div>
+    </section>
+
+    <!-- 2. 소싱 마진 계산 -->
+    <section id="panel-sourcing" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <h2 class="text-lg font-semibold">소싱 원가 · 마진 시뮬레이터</h2>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">판매가 (원)</label>
+            <input id="src-sale" type="number" value="29900" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">매입 원가 (원)</label>
+            <input id="src-cost" type="number" value="11000" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">배송비 부담 (원)</label>
+            <input id="src-ship" type="number" value="3000" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">플랫폼 수수료 (%)</label>
+            <input id="src-fee" type="number" step="0.1" value="10.8" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">주문당 광고비 (원)</label>
+            <input id="src-ad" type="number" value="3500" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">월 목표 판매량 (개)</label>
+            <input id="src-qty" type="number" value="200" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <button id="btn-analyze-sourcing" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg text-sm">마진 & 손익분기 ROAS 계산</button>
+      </div>
+      <div id="src-result" class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <p class="text-slate-400 text-sm">수치를 입력하고 계산 버튼을 눌러주세요.</p>
+      </div>
+    </section>
+
+    <!-- 3. 경쟁사 비교 -->
+    <section id="panel-competitor" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <h2 class="text-lg font-semibold">내 상품 vs 경쟁사 비교</h2>
+        <div class="p-3 bg-indigo-50 rounded-lg space-y-2">
+          <div class="text-xs font-semibold text-indigo-800">내 상품</div>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="my-name" type="text" value="내 무선 청소기" placeholder="상품명" class="border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" />
+            <input id="my-price" type="number" value="29900" placeholder="가격" class="border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" />
+            <input id="my-reviews" type="number" value="45" placeholder="리뷰 수" class="border border-slate-300 rounded px-2 py-1.5 text-sm bg-white" />
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="text-xs font-semibold text-slate-600">경쟁사 목록</div>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="c1-name" type="text" value="경쟁사 A" class="border border-slate-300 rounded px-2 py-1.5 text-sm" />
+            <input id="c1-price" type="number" value="32900" class="border border-slate-300 rounded px-2 py-1.5 text-sm" />
+            <input id="c1-reviews" type="number" value="520" class="border border-slate-300 rounded px-2 py-1.5 text-sm" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="c2-name" type="text" value="경쟁사 B" class="border border-slate-300 rounded px-2 py-1.5 text-sm" />
+            <input id="c2-price" type="number" value="27500" class="border border-slate-300 rounded px-2 py-1.5 text-sm" />
+            <input id="c2-reviews" type="number" value="310" class="border border-slate-300 rounded px-2 py-1.5 text-sm" />
+          </div>
+        </div>
+        <button id="btn-analyze-competitor" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg text-sm">경쟁사 포지셔닝 분석</button>
+      </div>
+      <div id="comp-result" class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+        <p class="text-slate-400 text-sm">상품 정보를 입력하고 분석 버튼을 눌러주세요.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>

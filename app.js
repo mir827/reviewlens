@@ -1,0 +1,297 @@
+// 탭 전환
+document.querySelectorAll('.tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200';
+    });
+    btn.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white';
+
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+    document.getElementById(`panel-${target}`).classList.remove('hidden');
+  });
+});
+
+// 정적 호스팅(github.io)용 브라우저 내장 분석 폴백
+function localFallback(url, payload) {
+  if (url === '/api/reviews/analyze') {
+    const lines = (payload.reviewsText || '').split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 1);
+    if (!lines.length) return { error: '분석할 리뷰 텍스트를 최소 1줄 이상 입력해주세요.' };
+    const posWords = ['좋아요', '만족', '추천', '최고', '깔끔', '빠르', '튼튼', '가성비', '예쁘', '편해', '재구매', '친절', '대박', '굿', '훌륭'];
+    const negWords = ['별로', '아쉽', '불량', '느려', '작아', '커요', '냄새', '파손', '실망', '비싸', '환불', '불편', '끈적', '소리', '고장', '늦게'];
+    let positive = 0, negative = 0, neutral = 0;
+    const negCounts = {}, posCounts = {};
+    for (const line of lines) {
+      let p = 0, n = 0;
+      posWords.forEach((w) => { if (line.includes(w)) { p++; posCounts[w] = (posCounts[w] || 0) + 1; } });
+      negWords.forEach((w) => { if (line.includes(w)) { n++; negCounts[w] = (negCounts[w] || 0) + 1; } });
+      if (p > n) positive++; else if (n > p) negative++; else neutral++;
+    }
+    const total = lines.length;
+    const topPos = Object.entries(posCounts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([keyword, count]) => ({ keyword, count }));
+    const topNeg = Object.entries(negCounts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([keyword, count]) => ({ keyword, count }));
+    const mainStrength = topPos[0]?.keyword || '가성비·실용성';
+    const mainPain = topNeg[0]?.keyword || '배송/마감 디테일';
+    const name = payload.productName || '상품';
+    return {
+      productName: name,
+      totalReviews: total,
+      engine: 'browser-static',
+      sentiment: { positive, negative, neutral, positiveRate: Math.round((positive / total) * 100), negativeRate: Math.round((negative / total) * 100) },
+      topPositiveKeywords: topPos,
+      topNegativeKeywords: topNeg,
+      copySuggestions: [
+        `[공감형] "${mainPain} 걱정 끝!" 실제 구매자 ${total}명이 검증한 ${name}, ${mainStrength}까지 완벽하게 챙겼습니다.`,
+        `[신뢰형] 리뷰로 증명된 선택! 고객들이 가장 많이 극찬한 '${mainStrength}' 포인트, 지금 바로 확인해보세요.`,
+        `[전환형] 타협 없는 디테일. 불만 많던 ${mainPain} 문제를 개선해 재구매율이 높은 ${name}입니다.`,
+      ],
+      actionItems: [
+        topNeg.length > 0 ? `상세페이지 상단 FAQ에 '${topNeg[0].keyword}' 관련 안내 문구를 추가해 반품/CS를 줄이세요.` : '현재 부정 키워드가 적습니다. 포토리뷰 이벤트를 열어 리뷰 수를 늘리세요.',
+        `핵심 강점인 '${mainStrength}' 키워드를 상품명과 썸네일 카피에 전면 배치하세요.`,
+      ],
+    };
+  }
+  if (url === '/api/sourcing/analyze') {
+    const salePrice = Number(payload.salePrice || 0);
+    const costPrice = Number(payload.costPrice || 0);
+    const shippingCost = Number(payload.shippingCost || 0);
+    const feeRate = Number(payload.feeRate || 10.8);
+    const adCostPerOrder = Number(payload.adCostPerOrder || 0);
+    const monthlyTargetQty = Number(payload.monthlyTargetQty || 100);
+    if (salePrice <= 0) return { error: '판매가는 0보다 커야 합니다.' };
+    const platformFee = Math.round(salePrice * (feeRate / 100));
+    const vatEstimate = Math.max(0, Math.round((salePrice - costPrice) * 0.1));
+    const netProfit = salePrice - (costPrice + shippingCost + platformFee + adCostPerOrder + vatEstimate);
+    const marginRate = Number(((netProfit / salePrice) * 100).toFixed(1));
+    const breakEvenRoas = netProfit + adCostPerOrder > 0 ? Math.round((salePrice / (netProfit + adCostPerOrder)) * 100) : 0;
+    let grade = '주의 (마진 부족)';
+    if (marginRate >= 25) grade = '최상 (소싱 적극 추천)';
+    else if (marginRate >= 15) grade = '양호 (광고 효율 관리 필요)';
+    return { salePrice, netProfit, marginRate, breakEvenRoas, monthlyExpectedProfit: netProfit * monthlyTargetQty, grade };
+  }
+  if (url === '/api/competitor/analyze') {
+    const valid = (payload.competitors || []).filter((c) => c && c.name && Number(c.price) > 0);
+    if (!valid.length) return { error: '최소 1개 이상의 경쟁사 상품 정보를 입력해주세요.' };
+    const avgCompPrice = Math.round(valid.reduce((s, c) => s + Number(c.price), 0) / valid.length);
+    const avgCompReviews = Math.round(valid.reduce((s, c) => s + Number(c.reviews || 0), 0) / valid.length);
+    const myPrice = Number(payload.myProduct?.price || 0);
+    const myReviews = Number(payload.myProduct?.reviews || 0);
+    const priceDiffPercent = avgCompPrice > 0 ? Number((((myPrice - avgCompPrice) / avgCompPrice) * 100).toFixed(1)) : 0;
+    const strategies = [];
+    if (priceDiffPercent > 5) strategies.push(`경쟁사 평균(${avgCompPrice.toLocaleString()}원)보다 ${priceDiffPercent}% 비쌉니다. 프리미엄 사은품 또는 무료배송/보증기간 강조가 필수입니다.`);
+    else if (priceDiffPercent < -5) strategies.push(`경쟁사 평균보다 ${Math.abs(priceDiffPercent)}% 저렴합니다. '가성비 1위' 포지셔닝으로 초기 트래픽을 빠르게 모으기 좋습니다.`);
+    else strategies.push('경쟁사와 가격대가 유사합니다. 상세페이지 첫 화면의 차별화 소구점이 승부처입니다.');
+    if (myReviews < avgCompReviews * 0.3) strategies.push(`경쟁사 평균 리뷰(${avgCompReviews}개) 대비 리뷰가 부족합니다. 초기 체험단/포토리뷰 적립금 이벤트를 우선 실행하세요.`);
+    return { marketSummary: { avgCompPrice, avgCompReviews, priceDiffPercent }, strategies };
+  }
+  return { error: '정적 호스팅(github.io) 환경에서는 URL 크롤링이 제한됩니다. 텍스트 붙여넣기 또는 CSV 업로드를 이용해 주세요.' };
+}
+
+async function postJson(url, payload) {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error('API unavailable');
+    return await res.json();
+  } catch {
+    return localFallback(url, payload);
+  }
+}
+
+// URL에서 텍스트 불러오기
+document.getElementById('btn-fetch-url').addEventListener('click', async () => {
+  const url = document.getElementById('rev-url').value.trim();
+  if (!url) return alert('URL을 입력해주세요.');
+  const btn = document.getElementById('btn-fetch-url');
+  btn.disabled = true;
+  btn.textContent = '로딩...';
+  try {
+    const data = await postJson('/api/reviews/fetch-url', { url });
+    if (data.error) return alert(data.error);
+    document.getElementById('rev-text').value = data.text;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '불러오기';
+  }
+});
+
+// CSV / TXT 파일 업로드
+document.getElementById('rev-csv').addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const text = String(reader.result || '')
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^"|"$/g, '').trim())
+      .filter(Boolean)
+      .join('\n');
+    document.getElementById('rev-text').value = text;
+  };
+  reader.readAsText(file, 'utf-8');
+});
+
+// 1. 리뷰 분석
+document.getElementById('btn-analyze-reviews').addEventListener('click', async () => {
+  const productName = document.getElementById('rev-product').value;
+  const reviewsText = document.getElementById('rev-text').value;
+  const btn = document.getElementById('btn-analyze-reviews');
+  btn.disabled = true;
+  btn.textContent = '분석 중...';
+  let data;
+  try {
+    data = await postJson('/api/reviews/analyze', { productName, reviewsText });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '리뷰 분석 & 카피 생성';
+  }
+  const container = document.getElementById('rev-result');
+
+  if (data.error) {
+    container.innerHTML = `<p class="text-red-600 text-sm">${data.error}</p>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold text-base">${data.productName} 분석 결과 (${data.totalReviews}건)</h3>
+        <div class="flex items-center gap-2">
+          <span class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">${data.engine || 'local'}</span>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">긍정 ${data.sentiment.positiveRate}%</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div class="p-3 bg-emerald-50 rounded-lg">
+          <div class="font-medium text-emerald-800 mb-1">긍정 키워드</div>
+          <div class="text-xs text-emerald-700">${data.topPositiveKeywords.map((k) => `${k.keyword}(${k.count})`).join(', ') || '없음'}</div>
+        </div>
+        <div class="p-3 bg-rose-50 rounded-lg">
+          <div class="font-medium text-rose-800 mb-1">불만 키워드</div>
+          <div class="text-xs text-rose-700">${data.topNegativeKeywords.map((k) => `${k.keyword}(${k.count})`).join(', ') || '없음'}</div>
+        </div>
+      </div>
+      <div>
+        <div class="text-sm font-medium mb-2">상세페이지 추천 카피 3안</div>
+        <ul class="space-y-2 text-xs text-slate-700">
+          ${data.copySuggestions.map((c, idx) => `
+            <li class="p-2.5 bg-slate-50 rounded border border-slate-200 flex items-start justify-between gap-2">
+              <span>${c}</span>
+              <button type="button" onclick="navigator.clipboard.writeText(this.dataset.copy); this.textContent='복사됨'" data-copy="${c.replace(/"/g, '&quot;')}" class="shrink-0 text-indigo-600 hover:underline font-medium">복사</button>
+            </li>`).join('')}
+        </ul>
+      </div>
+      <div>
+        <div class="text-sm font-medium mb-1">실행 액션</div>
+        <ul class="list-disc pl-5 text-xs text-slate-600 space-y-1">
+          ${data.actionItems.map((a) => `<li>${a}</li>`).join('')}
+        </ul>
+      </div>
+    </div>
+  `;
+});
+
+// 2. 소싱 마진 계산
+document.getElementById('btn-analyze-sourcing').addEventListener('click', async () => {
+  const payload = {
+    salePrice: document.getElementById('src-sale').value,
+    costPrice: document.getElementById('src-cost').value,
+    shippingCost: document.getElementById('src-ship').value,
+    feeRate: document.getElementById('src-fee').value,
+    adCostPerOrder: document.getElementById('src-ad').value,
+    monthlyTargetQty: document.getElementById('src-qty').value,
+  };
+  const data = await postJson('/api/sourcing/analyze', payload);
+  const container = document.getElementById('src-result');
+
+  if (data.error) {
+    container.innerHTML = `<p class="text-red-600 text-sm">${data.error}</p>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold text-base">소싱 수익성 리포트</h3>
+        <span class="text-xs px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-medium">${data.grade}</span>
+      </div>
+      <div class="grid grid-cols-3 gap-3 text-center">
+        <div class="p-3 bg-slate-50 rounded-lg">
+          <div class="text-xs text-slate-500">개당 순수익</div>
+          <div class="text-lg font-bold text-slate-900">${data.netProfit.toLocaleString()}원</div>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-lg">
+          <div class="text-xs text-slate-500">순마진율</div>
+          <div class="text-lg font-bold text-indigo-600">${data.marginRate}%</div>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-lg">
+          <div class="text-xs text-slate-500">손익분기 ROAS</div>
+          <div class="text-lg font-bold text-slate-900">${data.breakEvenRoas}%</div>
+        </div>
+      </div>
+      <div class="p-3 bg-emerald-50 rounded-lg flex justify-between items-center text-sm">
+        <span class="text-emerald-800 font-medium">월 예상 순수익</span>
+        <span class="text-emerald-900 font-bold text-base">${data.monthlyExpectedProfit.toLocaleString()}원</span>
+      </div>
+    </div>
+  `;
+});
+
+// 3. 경쟁사 비교
+document.getElementById('btn-analyze-competitor').addEventListener('click', async () => {
+  const payload = {
+    myProduct: {
+      name: document.getElementById('my-name').value,
+      price: document.getElementById('my-price').value,
+      reviews: document.getElementById('my-reviews').value,
+    },
+    competitors: [
+      {
+        name: document.getElementById('c1-name').value,
+        price: document.getElementById('c1-price').value,
+        reviews: document.getElementById('c1-reviews').value,
+      },
+      {
+        name: document.getElementById('c2-name').value,
+        price: document.getElementById('c2-price').value,
+        reviews: document.getElementById('c2-reviews').value,
+      },
+    ],
+  };
+  const data = await postJson('/api/competitor/analyze', payload);
+  const container = document.getElementById('comp-result');
+
+  if (data.error) {
+    container.innerHTML = `<p class="text-red-600 text-sm">${data.error}</p>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="space-y-4">
+      <h3 class="font-semibold text-base">경쟁사 포지셔닝 결과</h3>
+      <div class="grid grid-cols-3 gap-3 text-center">
+        <div class="p-3 bg-slate-50 rounded-lg">
+          <div class="text-xs text-slate-500">경쟁사 평균가</div>
+          <div class="text-base font-bold">${data.marketSummary.avgCompPrice.toLocaleString()}원</div>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-lg">
+          <div class="text-xs text-slate-500">가격 차이</div>
+          <div class="text-base font-bold text-indigo-600">${data.marketSummary.priceDiffPercent}%</div>
+        </div>
+        <div class="p-3 bg-slate-50 rounded-lg">
+          <div class="text-xs text-slate-500">경쟁사 평균 리뷰</div>
+          <div class="text-base font-bold">${data.marketSummary.avgCompReviews}개</div>
+        </div>
+      </div>
+      <div>
+        <div class="text-sm font-medium mb-2">추천 전략</div>
+        <ul class="list-disc pl-5 text-xs text-slate-700 space-y-1.5">
+          ${data.strategies.map((s) => `<li>${s}</li>`).join('')}
+        </ul>
+      </div>
+    </div>
+  `;
+});
