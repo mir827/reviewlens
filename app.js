@@ -260,6 +260,9 @@ document.getElementById('btn-analyze-reviews').addEventListener('click', async (
   let data;
   try {
     data = await postJson('/api/reviews/analyze', { productName, reviewsText });
+  } catch (err) {
+    document.getElementById('rev-result').innerHTML = `<p class="text-red-600 text-sm">오류: ${err.message}</p>`;
+    return;
   } finally {
     btn.disabled = false;
     btn.textContent = '리뷰 분석 & 카피 생성';
