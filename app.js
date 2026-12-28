@@ -1,3 +1,57 @@
+function saveHistory(type, title, payload) {
+  const list = JSON.parse(localStorage.getItem('rl_history') || '[]');
+  list.unshift({ id: Date.now(), type, title, payload, at: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) });
+  localStorage.setItem('rl_history', JSON.stringify(list.slice(0, 8)));
+  renderHistory();
+}
+
+function renderHistory() {
+  const el = document.getElementById('history-list');
+  if (!el) return;
+  const list = JSON.parse(localStorage.getItem('rl_history') || '[]');
+  if (!list.length) {
+    el.innerHTML = '아직 저장된 분석 내역이 없습니다.';
+    return;
+  }
+  el.innerHTML = list
+    .map((h) => `<button type="button" data-id="${h.id}" class="hist-item px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 font-medium">[${h.type}] ${h.title} (${h.at})</button>`)
+    .join('');
+
+  el.querySelectorAll('.hist-item').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = list.find((x) => String(x.id) === btn.dataset.id);
+      if (!item) return;
+      if (item.type === '리뷰') {
+        document.querySelector('[data-tab="reviews"]').click();
+        document.getElementById('rev-product').value = item.payload.productName;
+        document.getElementById('rev-text').value = item.payload.reviewsText;
+        document.getElementById('btn-analyze-reviews').click();
+      } else if (item.type === '소싱') {
+        document.querySelector('[data-tab="sourcing"]').click();
+        document.getElementById('src-sale').value = item.payload.salePrice;
+        document.getElementById('src-cost').value = item.payload.costPrice;
+        document.getElementById('btn-analyze-sourcing').click();
+      }
+    });
+  });
+}
+
+document.getElementById('btn-clear-history')?.addEventListener('click', () => {
+  localStorage.removeItem('rl_history');
+  renderHistory();
+});
+
+renderHistory();
+
+function downloadReport(filename, content) {
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
 // 탭 전환
 document.querySelectorAll('.tab-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -155,12 +209,15 @@ document.getElementById('btn-analyze-reviews').addEventListener('click', async (
     return;
   }
 
+  saveHistory('리뷰', data.productName, { productName, reviewsText });
+  const reportText = `[${data.productName} 리뷰 분석 리포트]\n총 리뷰: ${data.totalReviews}건 (긍정 ${data.sentiment.positiveRate}% / 부정 ${data.sentiment.negativeRate}%)\n\n[추천 카피]\n${data.copySuggestions.join('\n')}\n\n[실행 액션]\n${data.actionItems.join('\n')}`;
+
   container.innerHTML = `
     <div class="space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-semibold text-base">${data.productName} 분석 결과 (${data.totalReviews}건)</h3>
         <div class="flex items-center gap-2">
-          <span class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">${data.engine || 'local'}</span>
+          <button id="btn-dl-report" type="button" class="text-xs px-2.5 py-1 rounded bg-slate-800 text-white hover:bg-slate-900">리포트 저장</button>
           <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">긍정 ${data.sentiment.positiveRate}%</span>
         </div>
       </div>
@@ -202,6 +259,9 @@ document.getElementById('btn-analyze-reviews').addEventListener('click', async (
       </div>
     </div>
   `;
+  document.getElementById('btn-dl-report')?.addEventListener('click', () => {
+    downloadReport(`${data.productName}_리뷰분석.txt`, reportText);
+  });
 });
 
 // 2. 소싱 마진 계산
