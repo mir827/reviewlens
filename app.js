@@ -28,10 +28,14 @@ function updateSummaryBanner() {
 }
 
 function saveHistory(type, title, payload) {
-  const list = JSON.parse(localStorage.getItem('rl_history') || '[]');
-  list.unshift({ id: Date.now(), type, title, payload, at: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) });
-  localStorage.setItem('rl_history', JSON.stringify(list.slice(0, 8)));
-  renderHistory();
+  try {
+    const list = JSON.parse(localStorage.getItem('rl_history') || '[]');
+    list.unshift({ id: Date.now(), type, title, payload, at: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) });
+    localStorage.setItem('rl_history', JSON.stringify(list.slice(0, 8)));
+    renderHistory();
+  } catch {
+    // ignore storage errors
+  }
 }
 
 function renderHistory() {
