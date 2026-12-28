@@ -8,21 +8,23 @@
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
-    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="bg-indigo-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm">RL</span>
-        <h1 class="text-xl font-bold tracking-tight">ReviewLens</h1>
-        <span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium">Beta</span>
+    <div class="max-w-6xl mx-auto px-3 py-3 sm:px-4 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="bg-indigo-600 text-white font-bold px-2.5 py-1 rounded-lg text-sm">RL</span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">ReviewLens</h1>
+          <span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full font-medium">Beta</span>
+        </div>
       </div>
-      <div class="flex gap-2" id="tabs">
-        <button data-tab="reviews" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white">리뷰 요약 & 카피</button>
-        <button data-tab="sourcing" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">소싱 마진 계산</button>
-        <button data-tab="competitor" class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">경쟁사 비교</button>
+      <div class="grid grid-cols-3 sm:flex gap-1.5 sm:gap-2 w-full sm:w-auto" id="tabs">
+        <button data-tab="reviews" class="tab-btn px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-indigo-600 text-white text-center truncate">리뷰 요약</button>
+        <button data-tab="sourcing" class="tab-btn px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 text-center truncate">소싱 마진</button>
+        <button data-tab="competitor" class="tab-btn px-2 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 text-center truncate">경쟁사 비교</button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 py-8">
+  <main class="max-w-6xl mx-auto px-3 py-4 sm:px-4 sm:py-8">
     <!-- 1. 리뷰 요약 & 카피 -->
     <section id="panel-reviews" class="tab-panel grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
