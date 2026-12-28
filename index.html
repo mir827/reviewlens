@@ -126,6 +126,14 @@
     <!-- 3. 경쟁사 비교 -->
     <section id="panel-competitor" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <div class="p-3 bg-emerald-50 rounded-lg space-y-2 border border-emerald-200">
+          <div class="text-xs font-semibold text-emerald-900">네이버 쇼핑 · 데이터랩 키워드 조회</div>
+          <div class="flex gap-2">
+            <input id="naver-keyword" type="text" placeholder="예: 무선 미니 청소기" class="flex-1 border border-emerald-300 rounded px-2.5 py-1.5 text-sm bg-white" />
+            <button id="btn-naver-search" type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-medium shrink-0">시장 조회</button>
+          </div>
+          <div id="naver-result" class="text-xs text-emerald-800 hidden"></div>
+        </div>
         <h2 class="text-lg font-semibold">내 상품 vs 경쟁사 비교</h2>
         <div class="p-3 bg-indigo-50 rounded-lg space-y-2">
           <div class="text-xs font-semibold text-indigo-800">내 상품</div>

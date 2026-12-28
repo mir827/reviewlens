@@ -421,6 +421,43 @@ document.getElementById('btn-analyze-sourcing').addEventListener('click', async 
   });
 });
 
+// 네이버 쇼핑 · 데이터랩 키워드 조회
+document.getElementById('btn-naver-search')?.addEventListener('click', async () => {
+  const keyword = document.getElementById('naver-keyword').value.trim();
+  if (!keyword) return alert('조회할 키워드를 입력해주세요.');
+  const btn = document.getElementById('btn-naver-search');
+  const box = document.getElementById('naver-result');
+  btn.disabled = true;
+  btn.textContent = '조회 중...';
+  try {
+    const data = await postJson('/api/naver/keyword-insight', { keyword });
+    box.classList.remove('hidden');
+    if (data.error) {
+      box.innerHTML = `<span class="text-rose-600">${data.error}</span>`;
+      return;
+    }
+    box.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <span>총 상품수: <strong>${Number(data.totalProducts || 0).toLocaleString()}개</strong> · 평균가: <strong>${Number(data.avgPrice || 0).toLocaleString()}원</strong> · 트렌드: <strong>${data.trendScore || 0}</strong> (${data.mode || 'demo'})</span>
+        <button id="btn-apply-naver" type="button" class="px-2 py-1 bg-emerald-700 text-white rounded text-[11px]">경쟁사 목록에 채우기</button>
+      </div>
+    `;
+    document.getElementById('btn-apply-naver')?.addEventListener('click', () => {
+      const list = document.getElementById('competitor-list');
+      list.innerHTML = (data.topItems || []).slice(0, 3).map((item) => `
+        <div class="comp-row grid grid-cols-3 gap-2">
+          <input type="text" value="${item.name.replace(/"/g, '&quot;')}" class="comp-name border border-slate-300 rounded px-2 py-1.5 text-sm" />
+          <input type="number" value="${item.price}" class="comp-price border border-slate-300 rounded px-2 py-1.5 text-sm" />
+          <input type="number" value="100" class="comp-reviews border border-slate-300 rounded px-2 py-1.5 text-sm" />
+        </div>
+      `).join('');
+    });
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '시장 조회';
+  }
+});
+
 // 경쟁사 동적 추가
 document.getElementById('btn-add-competitor').addEventListener('click', () => {
   const list = document.getElementById('competitor-list');
