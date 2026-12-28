@@ -52,6 +52,31 @@ function downloadReport(filename, content) {
   URL.revokeObjectURL(a.href);
 }
 
+const PRESETS = {
+  vacuum: {
+    name: '무선 미니 청소기',
+    text: '흡입력도 좋고 가성비 최고예요!\n배송이 생각보다 빠르고 깔끔해서 만족합니다.\n소리가 조금 큰 편이라 아쉽네요.\n차량용으로 쓰기 편해요. 재구매 의사 있습니다.\n마감이 살짝 불량인 부분이 있어서 실망했어요.',
+  },
+  camping: {
+    name: '초경량 접이식 캠핑의자',
+    text: '가볍고 튼튼해서 차박할 때 최고예요.\n설치가 빠르고 편해서 만족합니다.\n파우치 냄새가 조금 나서 아쉽네요.\n가격 대비 가성비 훌륭하고 예뻐요.\n다리가 약간 흔들리는 느낌이 있어 불안해요.',
+  },
+  pet: {
+    name: '동결건조 닭가슴살 트릿',
+    text: '강아지가 너무 잘 먹어서 재구매합니다!\n포장이 깔끔하고 배송이 빨라서 좋아요.\n부스러기가 조금 많아서 아쉽네요.\n기호성 최고고 냄새도 괜찮아요.\n가격이 조금 비싸지만 만족합니다.',
+  },
+};
+
+document.querySelectorAll('.preset-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const p = PRESETS[btn.dataset.preset];
+    if (!p) return;
+    document.getElementById('rev-product').value = p.name;
+    document.getElementById('rev-text').value = p.text;
+    document.getElementById('btn-analyze-reviews').click();
+  });
+});
+
 // 탭 전환
 document.querySelectorAll('.tab-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
