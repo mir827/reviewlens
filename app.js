@@ -1,3 +1,32 @@
+const scoreState = { reviewRate: null, marginRate: null, priceDiff: null };
+
+function updateSummaryBanner() {
+  const parts = [];
+  if (scoreState.reviewRate !== null) parts.push(Math.min(100, scoreState.reviewRate));
+  if (scoreState.marginRate !== null) parts.push(Math.min(100, Math.max(0, scoreState.marginRate * 3)));
+  if (scoreState.priceDiff !== null) parts.push(scoreState.priceDiff <= 0 ? 85 : Math.max(30, 80 - scoreState.priceDiff));
+  if (!parts.length) return;
+  const avg = Math.round(parts.reduce((a, b) => a + b, 0) / parts.length);
+  const scoreEl = document.getElementById('summary-score');
+  const badgeEl = document.getElementById('summary-badge');
+  const titleEl = document.getElementById('summary-title');
+  if (!scoreEl || !badgeEl || !titleEl) return;
+  scoreEl.textContent = `${avg}점`;
+  if (avg >= 75) {
+    badgeEl.className = 'text-xs px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
+    badgeEl.textContent = '진입 추천 (초록)';
+    titleEl.textContent = '수익성과 시장 반응이 모두 양호합니다!';
+  } else if (avg >= 50) {
+    badgeEl.className = 'text-xs px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold';
+    badgeEl.textContent = '검토 필요 (노랑)';
+    titleEl.textContent = '마진이나 차별화 포인트를 조금 더 보완하세요.';
+  } else {
+    badgeEl.className = 'text-xs px-3 py-1 rounded-full bg-rose-100 text-rose-800 font-semibold';
+    badgeEl.textContent = '진입 주의 (빨강)';
+    titleEl.textContent = '원가 절감 또는 가격 재설정이 필요합니다.';
+  }
+}
+
 function saveHistory(type, title, payload) {
   const list = JSON.parse(localStorage.getItem('rl_history') || '[]');
   list.unshift({ id: Date.now(), type, title, payload, at: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) });
@@ -190,6 +219,7 @@ document.getElementById('btn-fetch-url').addEventListener('click', async () => {
   try {
     const data = await postJson('/api/reviews/fetch-url', { url });
     if (data.error) return alert(data.error);
+    if (data.productName) document.getElementById('rev-product').value = data.productName;
     document.getElementById('rev-text').value = data.text;
   } finally {
     btn.disabled = false;
@@ -234,7 +264,22 @@ document.getElementById('btn-analyze-reviews').addEventListener('click', async (
     return;
   }
 
+  scoreState.priceDiff = data.marketSummary.priceDiffPercent;
+  updateSummaryBanner();
+
+  scoreState.marginRate = data.marginRate;
+  updateSummaryBanner();
+
+  const targetMargin = Number(document.getElementById('src-target-margin')?.value || 25);
+  const fixedCost = Number(payload.costPrice) + Number(payload.shippingCost) + Number(payload.adCostPerOrder);
+  const denom = 1 - (Number(payload.feeRate) + targetMargin) / 100;
+  const recPrice = denom > 0 ? Math.ceil(fixedCost / denom / 100) * 100 : 0;
+  const recEl = document.getElementById('src-recommended-price');
+  if (recEl) recEl.textContent = recPrice > 0 ? `${recPrice.toLocaleString()}원` : '계산 불가';
+
   saveHistory('리뷰', data.productName, { productName, reviewsText });
+  scoreState.reviewRate = data.sentiment.positiveRate;
+  updateSummaryBanner();
   const reportText = `[${data.productName} 리뷰 분석 리포트]\n총 리뷰: ${data.totalReviews}건 (긍정 ${data.sentiment.positiveRate}% / 부정 ${data.sentiment.negativeRate}%)\n\n[추천 카피]\n${data.copySuggestions.join('\n')}\n\n[실행 액션]\n${data.actionItems.join('\n')}`;
 
   container.innerHTML = `
@@ -306,6 +351,19 @@ document.getElementById('btn-analyze-sourcing').addEventListener('click', async 
     container.innerHTML = `<p class="text-red-600 text-sm">${data.error}</p>`;
     return;
   }
+
+  scoreState.priceDiff = data.marketSummary.priceDiffPercent;
+  updateSummaryBanner();
+
+  scoreState.marginRate = data.marginRate;
+  updateSummaryBanner();
+
+  const targetMargin = Number(document.getElementById('src-target-margin')?.value || 25);
+  const fixedCost = Number(payload.costPrice) + Number(payload.shippingCost) + Number(payload.adCostPerOrder);
+  const denom = 1 - (Number(payload.feeRate) + targetMargin) / 100;
+  const recPrice = denom > 0 ? Math.ceil(fixedCost / denom / 100) * 100 : 0;
+  const recEl = document.getElementById('src-recommended-price');
+  if (recEl) recEl.textContent = recPrice > 0 ? `${recPrice.toLocaleString()}원` : '계산 불가';
 
   const sale = Number(payload.salePrice);
   const costPct = Math.max(0, Math.round((Number(payload.costPrice) / sale) * 100));
@@ -399,6 +457,19 @@ document.getElementById('btn-analyze-competitor').addEventListener('click', asyn
     container.innerHTML = `<p class="text-red-600 text-sm">${data.error}</p>`;
     return;
   }
+
+  scoreState.priceDiff = data.marketSummary.priceDiffPercent;
+  updateSummaryBanner();
+
+  scoreState.marginRate = data.marginRate;
+  updateSummaryBanner();
+
+  const targetMargin = Number(document.getElementById('src-target-margin')?.value || 25);
+  const fixedCost = Number(payload.costPrice) + Number(payload.shippingCost) + Number(payload.adCostPerOrder);
+  const denom = 1 - (Number(payload.feeRate) + targetMargin) / 100;
+  const recPrice = denom > 0 ? Math.ceil(fixedCost / denom / 100) * 100 : 0;
+  const recEl = document.getElementById('src-recommended-price');
+  if (recEl) recEl.textContent = recPrice > 0 ? `${recPrice.toLocaleString()}원` : '계산 불가';
 
   const rowsHtml = [
     { ...payload.myProduct, isMine: true },
