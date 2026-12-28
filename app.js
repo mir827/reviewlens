@@ -243,7 +243,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}
 }`;
 
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -264,7 +264,7 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}
   return {
     productName: parsed.productName || productName,
     totalReviews: Number(parsed.totalReviews || lines.length),
-    engine: 'gemini-2.0-flash',
+    engine: 'gemini-3.8-flash',
     sentiment: parsed.sentiment || { positive: 0, negative: 0, neutral: lines.length, positiveRate: 0, negativeRate: 0 },
     topPositiveKeywords: Array.isArray(parsed.topPositiveKeywords) ? parsed.topPositiveKeywords.slice(0, 5) : [],
     topNegativeKeywords: Array.isArray(parsed.topNegativeKeywords) ? parsed.topNegativeKeywords.slice(0, 5) : [],
