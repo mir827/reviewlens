@@ -35,34 +35,38 @@ function saveHistory(type, title, payload) {
 }
 
 function renderHistory() {
-  const el = document.getElementById('history-list');
-  if (!el) return;
-  const list = JSON.parse(localStorage.getItem('rl_history') || '[]');
-  if (!list.length) {
-    el.innerHTML = '아직 저장된 분석 내역이 없습니다.';
-    return;
-  }
-  el.innerHTML = list
-    .map((h) => `<button type="button" data-id="${h.id}" class="hist-item px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 font-medium">[${h.type}] ${h.title} (${h.at})</button>`)
-    .join('');
+  try {
+    const el = document.getElementById('history-list');
+    if (!el) return;
+    const list = JSON.parse(localStorage.getItem('rl_history') || '[]');
+    if (!list.length) {
+      el.innerHTML = '아직 저장된 분석 내역이 없습니다.';
+      return;
+    }
+    el.innerHTML = list
+      .map((h) => `<button type="button" data-id="${h.id}" class="hist-item px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 font-medium">[${h.type}] ${h.title} (${h.at})</button>`)
+      .join('');
 
-  el.querySelectorAll('.hist-item').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const item = list.find((x) => String(x.id) === btn.dataset.id);
-      if (!item) return;
-      if (item.type === '리뷰') {
-        document.querySelector('[data-tab="reviews"]').click();
-        document.getElementById('rev-product').value = item.payload.productName;
-        document.getElementById('rev-text').value = item.payload.reviewsText;
-        document.getElementById('btn-analyze-reviews').click();
-      } else if (item.type === '소싱') {
-        document.querySelector('[data-tab="sourcing"]').click();
-        document.getElementById('src-sale').value = item.payload.salePrice;
-        document.getElementById('src-cost').value = item.payload.costPrice;
-        document.getElementById('btn-analyze-sourcing').click();
-      }
+    el.querySelectorAll('.hist-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const item = list.find((x) => String(x.id) === btn.dataset.id);
+        if (!item) return;
+        if (item.type === '리뷰') {
+          document.querySelector('[data-tab="reviews"]').click();
+          document.getElementById('rev-product').value = item.payload.productName;
+          document.getElementById('rev-text').value = item.payload.reviewsText;
+          document.getElementById('btn-analyze-reviews').click();
+        } else if (item.type === '소싱') {
+          document.querySelector('[data-tab="sourcing"]').click();
+          document.getElementById('src-sale').value = item.payload.salePrice;
+          document.getElementById('src-cost').value = item.payload.costPrice;
+          document.getElementById('btn-analyze-sourcing').click();
+        }
+      });
     });
-  });
+  } catch {
+    // ignore storage errors
+  }
 }
 
 document.getElementById('btn-clear-history')?.addEventListener('click', () => {
@@ -196,6 +200,9 @@ function localFallback(url, payload) {
 }
 
 async function postJson(url, payload) {
+  if (location.hostname.endsWith('github.io')) {
+    return localFallback(url, payload);
+  }
   try {
     const res = await fetch(url, {
       method: 'POST',
