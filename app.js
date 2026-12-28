@@ -273,10 +273,74 @@ ${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}
   };
 }
 
+async function analyzeReviewsWithGroq(payload, apiKey) {
+  const lines = String(payload.reviewsText || '').split('\n').map((s) => s.trim()).filter(Boolean);
+  if (!lines.length) return { error: '분석할 리뷰 텍스트를 최소 1줄 이상 입력해주세요.' };
+  const productName = payload.productName || '상품';
+  const prompt = `당신은 이커머스 리뷰 분석 및 상세페이지 카피라이팅 전문가입니다.
+아래 상품명과 실제 고객 리뷰 목록(총 ${lines.length}건)을 분석해 반드시 JSON 형식으로만 응답하세요.
+
+상품명: ${productName}
+리뷰 목록:
+${lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}
+
+반환할 JSON 스키마:
+{
+  "productName": "${productName}",
+  "totalReviews": ${lines.length},
+  "sentiment": {
+    "positive": 숫자(긍정 리뷰 수),
+    "negative": 숫자(부정 리뷰 수),
+    "neutral": 숫자(중립 리뷰 수),
+    "positiveRate": 숫자(0~100 정수),
+    "negativeRate": 숫자(0~100 정수)
+  },
+  "topPositiveKeywords": [{"keyword": "키워드", "count": 숫자}],
+  "topNegativeKeywords": [{"keyword": "키워드", "count": 숫자}],
+  "copySuggestions": ["[공감형] ...", "[신뢰형] ...", "[전환형] ..."],
+  "actionItems": ["구체적 개선/운영 액션 1", "구체적 개선/운영 액션 2", "구체적 개선/운영 액션 3"]
+}`;
+
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: [{ role: 'user', content: prompt }],
+      response_format: { type: 'json_object' },
+      temperature: 0.4,
+    }),
+  });
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    throw new Error(errBody?.error?.message || `Groq API 오류 (${res.status})`);
+  }
+  const json = await res.json();
+  const text = json?.choices?.[0]?.message?.content;
+  if (!text) throw new Error('Groq 응답이 비어 있습니다.');
+  const parsed = JSON.parse(text);
+  return {
+    productName: parsed.productName || productName,
+    totalReviews: Number(parsed.totalReviews || lines.length),
+    engine: 'groq-llama-3.3-70b',
+    sentiment: parsed.sentiment || { positive: 0, negative: 0, neutral: lines.length, positiveRate: 0, negativeRate: 0 },
+    topPositiveKeywords: Array.isArray(parsed.topPositiveKeywords) ? parsed.topPositiveKeywords.slice(0, 5) : [],
+    topNegativeKeywords: Array.isArray(parsed.topNegativeKeywords) ? parsed.topNegativeKeywords.slice(0, 5) : [],
+    copySuggestions: Array.isArray(parsed.copySuggestions) ? parsed.copySuggestions : [],
+    actionItems: Array.isArray(parsed.actionItems) ? parsed.actionItems : [],
+  };
+}
+
 async function postJson(url, payload) {
-  const geminiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
-  if (url === '/api/reviews/analyze' && geminiKey) {
-    return await analyzeReviewsWithGemini(payload, geminiKey);
+  const aiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+  if (url === '/api/reviews/analyze' && aiKey) {
+    if (aiKey.startsWith('gsk_')) {
+      return await analyzeReviewsWithGroq(payload, aiKey);
+    }
+    return await analyzeReviewsWithGemini(payload, aiKey);
   }
   if (location.hostname.endsWith('github.io')) {
     return localFallback(url, payload);
