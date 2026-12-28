@@ -339,6 +339,7 @@ document.getElementById('btn-analyze-reviews').addEventListener('click', async (
   document.getElementById('btn-dl-report')?.addEventListener('click', () => {
     downloadReport(`${data.productName}_리뷰분석.txt`, reportText);
   });
+  container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
 
 // 2. 소싱 마진 계산
@@ -419,6 +420,7 @@ document.getElementById('btn-analyze-sourcing').addEventListener('click', async 
       </div>
     </div>
   `;
+  container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
 
 // 소싱 입력 시 실시간 자동 계산
