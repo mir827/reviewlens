@@ -278,19 +278,6 @@ document.getElementById('btn-analyze-reviews').addEventListener('click', async (
     return;
   }
 
-  scoreState.priceDiff = data.marketSummary.priceDiffPercent;
-  updateSummaryBanner();
-
-  scoreState.marginRate = data.marginRate;
-  updateSummaryBanner();
-
-  const targetMargin = Number(document.getElementById('src-target-margin')?.value || 25);
-  const fixedCost = Number(payload.costPrice) + Number(payload.shippingCost) + Number(payload.adCostPerOrder);
-  const denom = 1 - (Number(payload.feeRate) + targetMargin) / 100;
-  const recPrice = denom > 0 ? Math.ceil(fixedCost / denom / 100) * 100 : 0;
-  const recEl = document.getElementById('src-recommended-price');
-  if (recEl) recEl.textContent = recPrice > 0 ? `${recPrice.toLocaleString()}원` : '계산 불가';
-
   saveHistory('리뷰', data.productName, { productName, reviewsText });
   scoreState.reviewRate = data.sentiment.positiveRate;
   updateSummaryBanner();
@@ -366,9 +353,6 @@ document.getElementById('btn-analyze-sourcing').addEventListener('click', async 
     container.innerHTML = `<p class="text-red-600 text-sm">${data.error}</p>`;
     return;
   }
-
-  scoreState.priceDiff = data.marketSummary.priceDiffPercent;
-  updateSummaryBanner();
 
   scoreState.marginRate = data.marginRate;
   updateSummaryBanner();
